@@ -7,9 +7,10 @@ import {
   simulateFinancials,
   LOADED_MULTIPLIER,
 } from './financialMath';
-import { FinancialState } from '../types';
+import type { FinancialState } from '../types';
 import { serializeStateToQueryParams, deserializeStateFromQueryParams } from './urlSerialization';
 import { PRESETS } from './presets';
+import { generateMarkdownMemo, generateWhatsAppSummary } from './memoGenerator';
 
 describe('Financial Math Engine: Currency Formatting', () => {
   it('formats INR correctly for Crores, Lakhs, and thousands', () => {
@@ -230,5 +231,91 @@ describe('Presets Profile Integrity', () => {
     expect(PRESETS.preseed.state.cashInBank).toBe(3000000);
     expect(PRESETS.seed.state.hires.length).toBe(4);
     expect(PRESETS.bootstrapped.state.hires.length).toBe(0);
+  });
+});
+
+describe('Defensive Edge Cases & Bug Fixes', () => {
+  it('guards formatCurrency against null, undefined, and NaN', () => {
+    // @ts-expect-error test invalid inputs
+    expect(formatCurrency(null, 'INR')).toBe('₹0');
+    // @ts-expect-error test invalid inputs
+    expect(formatCurrency(undefined, 'USD')).toBe('$0');
+    expect(formatCurrency(NaN, 'INR')).toBe('₹0');
+  });
+
+  it('clamps extreme churn/negative growth to 0 without negative revenue', () => {
+    // -150% growth rate should floor to 0 rather than producing negative or alternating revenue
+    expect(calculateRevenueForMonth(100000, -1.5, 1, false)).toBe(0);
+    expect(calculateRevenueForMonth(100000, -1.5, 2, false)).toBe(0);
+  });
+
+  it('handles NaN in formatZeroCashDate gracefully', () => {
+    expect(formatZeroCashDate(NaN)).toBe('Unknown');
+  });
+
+  it('ensures Default Dead startups NEVER have breakevenMonth set, even with high growth', () => {
+    // Cash will run out in ~0.2 months, while 30% MoM revenue would cross burn at Month 9
+    const state: FinancialState = {
+      currency: 'INR',
+      cashInBank: 100000,
+      currentMRR: 50000,
+      momGrowthRate: 0.30,
+      fixedMonthlyBurn: 500000,
+      hires: [],
+      isNuclearWinter: false,
+    };
+
+    const result = simulateFinancials(state);
+    expect(result.isDefaultAlive).toBe(false);
+    expect(result.classification).toBe('DEFAULT_DEAD');
+    expect(result.breakevenMonth).toBeNull();
+    expect(result.runwayMonths).toBeLessThan(1);
+  });
+
+  it('preserves fractional growth rates in URL serialization', () => {
+    const state: FinancialState = {
+      ...PRESETS.preseed.state,
+      momGrowthRate: 0.125, // 12.5%
+    };
+
+    const query = serializeStateToQueryParams(state);
+    const searchParams = new URLSearchParams(query);
+    const restored = deserializeStateFromQueryParams(searchParams, state);
+
+    expect(restored.momGrowthRate).toBeCloseTo(0.125, 3);
+  });
+
+  it('handles malformed URI components and empty semicolon parts in decodeHires safely', () => {
+    const rawWithMalformedRole = 'Eng%20Lead~100000~1~1;;Invalid%FF~80000~0~0;';
+    const searchParams = new URLSearchParams({ hires: rawWithMalformedRole });
+    const fallback = PRESETS.preseed.state;
+    const restored = deserializeStateFromQueryParams(searchParams, fallback);
+
+    expect(restored.hires.length).toBe(2);
+    expect(restored.hires[0].role).toBe('Eng Lead');
+    expect(restored.hires[0].salaryMonthly).toBe(100000);
+    expect(restored.hires[1].salaryMonthly).toBe(80000);
+  });
+
+  it('formats memo dates dynamically and handles negative growth cleanly', () => {
+    const state: FinancialState = {
+      currency: 'USD',
+      cashInBank: 50000,
+      currentMRR: 10000,
+      momGrowthRate: -0.05, // 5% churn
+      fixedMonthlyBurn: 20000,
+      hires: [],
+      isNuclearWinter: false,
+    };
+
+    const result = simulateFinancials(state);
+    const markdown = generateMarkdownMemo(state, result);
+    const whatsapp = generateWhatsAppSummary(state, result);
+
+    const currentYear = new Date().getFullYear().toString();
+    expect(markdown).toContain(currentYear);
+    expect(markdown).not.toContain('Nov 7, 2026');
+    expect(whatsapp).toContain('-5% MoM');
+    expect(whatsapp).not.toContain('+-5%');
   });
 });

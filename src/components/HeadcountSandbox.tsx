@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Currency, PlannedHire } from '../types';
+import type { Currency, PlannedHire } from '../types';
 import { formatCurrency, LOADED_MULTIPLIER } from '../lib/financialMath';
 import { Users, Plus, Trash2, Briefcase, Zap, Info } from 'lucide-react';
 

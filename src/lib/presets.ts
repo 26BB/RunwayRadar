@@ -1,4 +1,4 @@
-import { PresetProfile } from '../types';
+import type { PresetProfile } from '../types';
 
 export const PRESETS: Record<string, PresetProfile> = {
   preseed: {

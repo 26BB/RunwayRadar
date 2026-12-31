@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FinancialState, SimulationResult } from '../types';
+import type { FinancialState, SimulationResult } from '../types';
 import { generateMarkdownMemo, generateWhatsAppSummary } from '../lib/memoGenerator';
 import { X, Copy, Check, MessageSquare, FileText, Building } from 'lucide-react';
 

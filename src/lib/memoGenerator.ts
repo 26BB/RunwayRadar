@@ -1,4 +1,4 @@
-import { FinancialState, SimulationResult } from '../types';
+import type { FinancialState, SimulationResult } from '../types';
 import { formatCurrency, calculateHeadcountBurnForMonth } from './financialMath';
 
 interface MemoOptions {
@@ -20,6 +20,11 @@ export function generateMarkdownMemo(
   const initialGrossBurn = state.fixedMonthlyBurn + initialHiresBurn;
   const initialNetBurn = initialGrossBurn - state.currentMRR;
   const growthPct = Math.round(state.momGrowthRate * 100);
+  const currentDate = new Date().toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 
   const statusEmoji = result.isDefaultAlive ? '🟢' : result.runwayMonths < 6 ? '🔴' : '🟡';
   const statusText = result.classification === 'CASH_FLOW_POSITIVE'
@@ -30,11 +35,11 @@ export function generateMarkdownMemo(
 
   const lines: string[] = [
     `# 🚀 ${company} — Runway & Headcount Snapshot`,
-    `*Generated via RunwayRadar (Nov 7, 2026)*`,
+    `*Generated via RunwayRadar (${currentDate})*`,
     '',
     '## 📊 Executive Vital Signs',
     `- **Cash In Bank:** ${formatCurrency(state.cashInBank, currency)}`,
-    `- **Current MRR:** ${formatCurrency(state.currentMRR, currency)} (${growthPct}% MoM Growth)`,
+    `- **Current MRR:** ${formatCurrency(state.currentMRR, currency)} (${growthPct >= 0 ? `+${growthPct}%` : `${growthPct}%`} MoM Growth)`,
     `- **Gross Monthly Burn:** ${formatCurrency(initialGrossBurn, currency)} (Fixed: ${formatCurrency(state.fixedMonthlyBurn, currency)} + Headcount: ${formatCurrency(initialHiresBurn, currency)})`,
     `- **Net Monthly Burn:** ${formatCurrency(initialNetBurn, currency)} / month`,
     `- **Runway Cliff:** ${isFinite(result.runwayMonths) ? `${result.runwayMonths} Months (${result.zeroCashDate})` : 'Infinite / Self-Sustaining'}`,
@@ -97,12 +102,12 @@ export function generateWhatsAppSummary(
     `📅 _${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric'})}_`,
     '',
     `💰 *Cash:* ${formatCurrency(state.cashInBank, currency)}`,
-    `📈 *MRR:* ${formatCurrency(state.currentMRR, currency)} (+${growthPct}% MoM)`,
+    `📈 *MRR:* ${formatCurrency(state.currentMRR, currency)} (${growthPct >= 0 ? `+${growthPct}%` : `${growthPct}%`} MoM)`,
     `🔥 *Net Burn:* ${formatCurrency(initialNetBurn, currency)}/mo`,
     `⏳ *Runway:* *${isFinite(result.runwayMonths) ? `${result.runwayMonths} Months` : 'Infinite'}* (${result.zeroCashDate})`,
     `${statusEmoji} *Status:* ${statusText}`,
     '',
-    `👥 *Hiring Plan:* ${state.hires.length} planned role(s) | *Drag:* -${result.runwayDragFromHires} mos`,
+    `👥 *Hiring Plan:* ${state.hires.length} planned role(s) | *Drag:* ${result.runwayDragFromHires > 0 ? `-${result.runwayDragFromHires} mos` : '0 mos'}`,
   ];
 
   if (state.isNuclearWinter) {

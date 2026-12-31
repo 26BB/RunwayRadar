@@ -1,5 +1,5 @@
 import React from 'react';
-import { SimulationResult } from '../types';
+import type { SimulationResult } from '../types';
 import { AlertOctagon, Snowflake, ShieldAlert, CheckCircle2 } from 'lucide-react';
 
 interface NuclearWinterToggleProps {

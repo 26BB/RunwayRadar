@@ -1,5 +1,5 @@
 import React from 'react';
-import { Currency } from '../types';
+import type { Currency } from '../types';
 import { PRESETS } from '../lib/presets';
 import { Share2, FileText, Check } from 'lucide-react';
 
