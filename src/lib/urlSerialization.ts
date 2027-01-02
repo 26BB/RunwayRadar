@@ -1,4 +1,4 @@
-import { Currency, FinancialState, PlannedHire } from '../types';
+import type { Currency, FinancialState, PlannedHire } from '../types';
 
 /**
  * Encodes PlannedHire[] into a compact query-string friendly format:
@@ -21,13 +21,19 @@ export function encodeHires(hires: PlannedHire[]): string {
 export function decodeHires(raw: string | null): PlannedHire[] {
   if (!raw || raw.trim() === '') return [];
   try {
-    const parts = raw.split(';');
+    const parts = raw.split(';').filter((part) => part.trim() !== '');
     return parts.map((part, index) => {
       const [role, salary, offset, loaded] = part.split('~');
+      let decodedRole = 'Engineer';
+      try {
+        decodedRole = decodeURIComponent(role || 'Engineer');
+      } catch {
+        decodedRole = role || 'Engineer';
+      }
       return {
         id: `hire-url-${index + 1}-${Date.now()}`,
-        role: decodeURIComponent(role || 'Engineer'),
-        salaryMonthly: Number(salary) || 0,
+        role: decodedRole,
+        salaryMonthly: Math.max(0, Number(salary) || 0),
         startMonthOffset: Math.max(0, parseInt(offset, 10) || 0),
         isFullyLoaded: loaded === '1' || loaded === 'true',
       };
@@ -45,8 +51,9 @@ export function serializeStateToQueryParams(state: FinancialState): string {
   params.set('cur', state.currency);
   params.set('cash', state.cashInBank.toString());
   params.set('mrr', state.currentMRR.toString());
-  // Store growth rate as a human percentage e.g. 15 for 0.15
-  params.set('g', Math.round(state.momGrowthRate * 100).toString());
+  // Store growth rate as a percentage preserving decimal precision e.g. 15 for 0.15, 12.5 for 0.125
+  const growthPct = parseFloat((state.momGrowthRate * 100).toFixed(4));
+  params.set('g', growthPct.toString());
   params.set('burn', state.fixedMonthlyBurn.toString());
   params.set('nw', state.isNuclearWinter ? '1' : '0');
 

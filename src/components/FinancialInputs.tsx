@@ -1,5 +1,5 @@
 import React from 'react';
-import { FinancialState } from '../types';
+import type { FinancialState } from '../types';
 import { formatCurrency } from '../lib/financialMath';
 import { TrendingUp, Building2, Wallet } from 'lucide-react';
 

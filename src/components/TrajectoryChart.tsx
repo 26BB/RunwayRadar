@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Currency, SimulationResult } from '../types';
+import type { Currency, SimulationResult } from '../types';
 import { formatCurrency } from '../lib/financialMath';
 import {
   AreaChart,
@@ -38,9 +38,7 @@ export const TrajectoryChart: React.FC<TrajectoryChartProps> = ({ result, curren
       : null;
 
   const cliffIndex =
-    result.runwayMonths < horizon && !isFinite(result.runwayMonths)
-      ? null
-      : result.runwayMonths < horizon
+    !result.isDefaultAlive && isFinite(result.runwayMonths) && result.runwayMonths < horizon
       ? `M${Math.floor(result.runwayMonths)}`
       : null;
 

@@ -1,4 +1,4 @@
-import {
+import type {
   Currency,
   FinancialState,
   PlannedHire,
@@ -16,6 +16,10 @@ export const LOADED_MULTIPLIER = 1.25;
  * USD: Millions (M) >= $1M, Thousands (k) >= $1k, or USD commas.
  */
 export function formatCurrency(amount: number, currency: Currency): string {
+  if (amount === null || amount === undefined || isNaN(amount)) {
+    return currency === 'INR' ? '₹0' : '$0';
+  }
+
   const isNegative = amount < 0;
   const abs = Math.abs(amount);
 
@@ -71,7 +75,8 @@ export function calculateRevenueForMonth(
 
   if (!isNuclearWinter) {
     if (momGrowthRate === 0) return baseMRR;
-    return baseMRR * Math.pow(1 + momGrowthRate, monthIndex);
+    const factor = Math.max(0, 1 + momGrowthRate);
+    return baseMRR * Math.pow(factor, monthIndex);
   }
 
   // Nuclear Winter scenario:
@@ -80,13 +85,17 @@ export function calculateRevenueForMonth(
     // 2-month sales cycle freeze / delay
     return baseMRR;
   }
-  return baseMRR * Math.pow(1 + effectiveGrowth, monthIndex - 2);
+  const factor = Math.max(0, 1 + effectiveGrowth);
+  return baseMRR * Math.pow(factor, monthIndex - 2);
 }
 
 /**
  * Computes calendar date for the runway cliff.
  */
 export function formatZeroCashDate(runwayMonths: number, startDate: Date = new Date()): string {
+  if (isNaN(runwayMonths)) {
+    return 'Unknown';
+  }
   if (!isFinite(runwayMonths)) {
     return 'Self-Sustaining';
   }
@@ -168,7 +177,7 @@ export function simulateFinancials(state: FinancialState, startDate: Date = new 
     const netBurn = totalBurn - rev;
     const isAlive = rev >= totalBurn;
 
-    if (isAlive && breakevenMonth === null) {
+    if (isAlive && breakevenMonth === null && !ranOutOfCash) {
       breakevenMonth = t;
     }
 
@@ -189,6 +198,7 @@ export function simulateFinancials(state: FinancialState, startDate: Date = new 
         if (!ranOutOfCash) {
           zeroCashMonthFraction = t + (startingCash / netBurn);
           ranOutOfCash = true;
+          breakevenMonth = null;
         }
         endingCash = 0;
         currentCash = 0;
@@ -232,6 +242,7 @@ export function simulateFinancials(state: FinancialState, startDate: Date = new 
     classification = 'DEFAULT_DEAD';
     isDefaultAlive = false;
     runwayMonths = zeroCashMonthFraction !== null ? Number(zeroCashMonthFraction.toFixed(1)) : MAX_SIMULATION_MONTHS;
+    breakevenMonth = null;
   }
 
   // Compute Baseline (No Hires) to find Runway Drag
@@ -243,12 +254,12 @@ export function simulateFinancials(state: FinancialState, startDate: Date = new 
     baselineRunwayMonths = baselineResult.runwayMonths;
 
     if (isFinite(baselineRunwayMonths) && isFinite(runwayMonths)) {
-      runwayDragFromHires = Number((baselineRunwayMonths - runwayMonths).toFixed(1));
+      runwayDragFromHires = Math.max(0, Number((baselineRunwayMonths - runwayMonths).toFixed(1)));
     } else if (isFinite(baselineRunwayMonths) && !isFinite(runwayMonths)) {
       runwayDragFromHires = 0;
     } else if (!isFinite(baselineRunwayMonths) && isFinite(runwayMonths)) {
       // Baseline was alive/infinite, but hires killed it
-      runwayDragFromHires = Number((MAX_SIMULATION_MONTHS - runwayMonths).toFixed(1));
+      runwayDragFromHires = Math.max(0, Number((MAX_SIMULATION_MONTHS - runwayMonths).toFixed(1)));
     }
   }
 

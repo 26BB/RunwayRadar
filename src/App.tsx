@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Currency, FinancialState, PlannedHire } from './types';
+import type { Currency, FinancialState, PlannedHire } from './types';
 import { PRESETS, DEFAULT_PRESET_ID } from './lib/presets';
 import { simulateFinancials } from './lib/financialMath';
 import {

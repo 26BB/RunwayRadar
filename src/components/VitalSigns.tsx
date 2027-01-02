@@ -1,5 +1,5 @@
 import React from 'react';
-import { FinancialState, SimulationResult } from '../types';
+import type { FinancialState, SimulationResult } from '../types';
 import { formatCurrency, calculateHeadcountBurnForMonth } from '../lib/financialMath';
 import { Clock, Flame, Users, Activity, AlertCircle, ShieldCheck } from 'lucide-react';
 
